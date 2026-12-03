@@ -4,7 +4,7 @@
 #
 # Installs to %LOCALAPPDATA%\SoundTracker, makes a private Python environment, adds Start Menu and
 # Desktop shortcuts, and opens the dashboard. Run it again to update. To uninstall:
-#   & "$env:LOCALAPPDATA\SoundTracker\uninstall.ps1"
+#   powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\SoundTracker\uninstall.ps1"
 #
 # Set $env:SOUNDTRACKER_URL first to download from somewhere else (e.g. a local test server).
 

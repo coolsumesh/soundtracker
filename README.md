@@ -21,13 +21,24 @@ The installer:
 3. Adds **SoundTracker** shortcuts to the Start Menu and Desktop.
 4. Starts the dashboard and opens it in your browser.
 
+From **Command Prompt** (cmd) instead, use:
+
+```bat
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/coolsumesh/soundtracker/main/install.ps1 | iex"
+```
+
 Run the same command again to update. Your usage history is kept.
 
-To uninstall (this also deletes the usage history):
+If `winget` isn't available (some work PCs, Windows LTSC/Server, or a brand-new PC whose Store hasn't
+finished setting up), install 64-bit Python from https://www.python.org/downloads/ first, then run the command again.
 
-```powershell
-& "$env:LOCALAPPDATA\SoundTracker\uninstall.ps1"
+To uninstall (this also deletes the usage history), run this in Command Prompt:
+
+```bat
+powershell -NoProfile -ExecutionPolicy Bypass -File "%LOCALAPPDATA%\SoundTracker\uninstall.ps1"
 ```
+
+In PowerShell, use the same line with `$env:LOCALAPPDATA` in place of `%LOCALAPPDATA%`.
 
 ## What the dashboard shows
 
