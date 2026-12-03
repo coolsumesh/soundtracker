@@ -8,7 +8,8 @@ has been using it, and whether that app looks trustworthy.
 
 ## Install
 
-Paste this into PowerShell:
+All commands in this README are for **PowerShell**: open the Start menu, type `PowerShell`, and open it.
+(They won't work in Command Prompt.) Then paste:
 
 ```powershell
 irm https://raw.githubusercontent.com/coolsumesh/soundtracker/main/install.ps1 | iex
@@ -21,24 +22,16 @@ The installer:
 3. Adds **SoundTracker** shortcuts to the Start Menu and Desktop.
 4. Starts the dashboard and opens it in your browser.
 
-From **Command Prompt** (cmd) instead, use:
-
-```bat
-powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/coolsumesh/soundtracker/main/install.ps1 | iex"
-```
-
 Run the same command again to update. Your usage history is kept.
 
 If `winget` isn't available (some work PCs, Windows LTSC/Server, or a brand-new PC whose Store hasn't
 finished setting up), install 64-bit Python from https://www.python.org/downloads/ first, then run the command again.
 
-To uninstall (this also deletes the usage history), run this in Command Prompt:
+To uninstall (this also deletes the usage history):
 
-```bat
-powershell -NoProfile -ExecutionPolicy Bypass -File "%LOCALAPPDATA%\SoundTracker\uninstall.ps1"
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\SoundTracker\uninstall.ps1"
 ```
-
-In PowerShell, use the same line with `$env:LOCALAPPDATA` in place of `%LOCALAPPDATA%`.
 
 ## What the dashboard shows
 
