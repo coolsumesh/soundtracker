@@ -8,7 +8,7 @@ $pids += Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction Silentl
 $pids | Where-Object { $_ } | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Milliseconds 500
 
-foreach ($folder in 'Programs', 'Desktop') {
+foreach ($folder in 'Programs', 'Desktop', 'Startup') {
     Remove-Item (Join-Path ([Environment]::GetFolderPath($folder)) 'SoundTracker.lnk') -ErrorAction SilentlyContinue
 }
 Set-Location $env:TEMP

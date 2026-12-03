@@ -19,8 +19,8 @@ The installer:
 
 1. Finds a stable 64-bit Python 3.10+, or installs Python 3.12 for your user with `winget` if there isn't one.
 2. Downloads SoundTracker to `%LOCALAPPDATA%\SoundTracker` and sets up its own Python environment there.
-3. Adds **SoundTracker** shortcuts to the Start Menu and Desktop.
-4. Starts the dashboard and opens it in your browser.
+3. Adds **SoundTracker** shortcuts to the Start Menu and Desktop, and to your Startup folder so it runs at every sign-in.
+4. Starts SoundTracker in the background and opens the dashboard in your browser.
 
 Run the same command again to update. Your usage history is kept.
 
@@ -32,6 +32,38 @@ To uninstall (this also deletes the usage history):
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\SoundTracker\uninstall.ps1"
 ```
+
+## Running in the background
+
+SoundTracker is meant to run all the time so it catches every use of your speakers, mic and camera.
+
+- **It runs with no window.** Closing the browser tab does *not* stop it; it keeps monitoring and logging.
+- **It starts automatically when you sign in**, in the background, without opening the browser.
+  It runs as you (no admin rights), which it needs to see your apps' audio.
+- **To look at it**, use the Start Menu or Desktop shortcut, or go to http://127.0.0.1:8765.
+  If it's already running, the shortcut just opens the dashboard; it never starts a second copy.
+
+Check whether it's running (prints the process ID, or nothing if it isn't running):
+
+```powershell
+Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue | Select-Object OwningProcess
+```
+
+Stop it (until you next sign in or click the shortcut):
+
+```powershell
+Get-NetTCPConnection -LocalPort 8765 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess }
+```
+
+Turn off starting at sign-in (the shortcut on the Desktop and Start Menu keeps working):
+
+```powershell
+Remove-Item "$([Environment]::GetFolderPath('Startup'))\SoundTracker.lnk"
+```
+
+To turn it back on, run the install command again.
+
+(This applies to the installed version. If you run it from source, it only runs while you keep it running.)
 
 ## What the dashboard shows
 

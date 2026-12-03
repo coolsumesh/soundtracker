@@ -70,14 +70,17 @@ if ($LASTEXITCODE) { throw 'Installing dependencies failed.' }
 
 Step 'Creating shortcuts'
 $shell = New-Object -ComObject WScript.Shell
-$targets = @(
-    (Join-Path ([Environment]::GetFolderPath('Programs')) 'SoundTracker.lnk'),
-    (Join-Path ([Environment]::GetFolderPath('Desktop')) 'SoundTracker.lnk')
-)
-foreach ($lnk in $targets) {
+# Start Menu and Desktop shortcuts start it if needed and open the dashboard.
+# The Startup folder one starts it in the background at every sign-in, without opening the browser.
+$targets = @{
+    (Join-Path ([Environment]::GetFolderPath('Programs')) 'SoundTracker.lnk') = 'webui.py --open --log usage.csv'
+    (Join-Path ([Environment]::GetFolderPath('Desktop')) 'SoundTracker.lnk')  = 'webui.py --open --log usage.csv'
+    (Join-Path ([Environment]::GetFolderPath('Startup')) 'SoundTracker.lnk')  = 'webui.py --log usage.csv'
+}
+foreach ($lnk in $targets.Keys) {
     $s = $shell.CreateShortcut($lnk)
     $s.TargetPath = "$venv\Scripts\pythonw.exe"
-    $s.Arguments = 'webui.py --open --log usage.csv'
+    $s.Arguments = $targets[$lnk]
     $s.WorkingDirectory = $Dir
     $s.IconLocation = "$env:SystemRoot\System32\SndVol.exe,0"
     $s.Description = 'Which apps are using your speakers, microphone and camera'
@@ -88,5 +91,5 @@ Step 'Starting SoundTracker'
 Start-Process "$venv\Scripts\pythonw.exe" -ArgumentList 'webui.py', '--open', '--log', 'usage.csv' -WorkingDirectory $Dir
 
 Write-Host ''
-Write-Host 'SoundTracker is installed. Open it any time from the Start Menu or Desktop shortcut.' -ForegroundColor Green
-Write-Host 'Dashboard: http://127.0.0.1:8765'
+Write-Host 'SoundTracker is installed and running in the background. It starts automatically when you sign in.' -ForegroundColor Green
+Write-Host 'Open the dashboard any time from the Start Menu or Desktop shortcut, or at http://127.0.0.1:8765'
