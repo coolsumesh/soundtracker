@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundTracker</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #eef1f7;
+    --glow-1: rgba(42, 120, 214, .16); --glow-2: rgba(235, 104, 52, .12); --glow-3: rgba(27, 175, 122, .10);
+    --glass: rgba(255, 255, 255, .62); --glass-strong: rgba(255, 255, 255, .85);
+    --border: rgba(15, 23, 42, .08); --line: rgba(15, 23, 42, .07);
+    --text: #0f172a; --muted: #5b6578; --faint: #8a93a3;
+    --speaker: #2a78d6; --mic: #eb6834; --camera: #1baf7a;
+    --alert: #d9363e; --alert-bg: rgba(217, 54, 62, .10);
+    --warn: #8a5a00; --warn-bg: rgba(237, 161, 0, .16); --warn-line: rgba(237, 161, 0, .45);
+    --ok: #138a4b; --cell: rgba(15, 23, 42, .05); --track: rgba(15, 23, 42, .04);
+    --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0b0e17;
+      --glow-1: rgba(57, 135, 229, .20); --glow-2: rgba(217, 89, 38, .13); --glow-3: rgba(25, 158, 112, .12);
+      --glass: rgba(22, 26, 36, .62); --glass-strong: rgba(28, 33, 45, .92);
+      --border: rgba(255, 255, 255, .08); --line: rgba(255, 255, 255, .06);
+      --text: #e8ecf3; --muted: #9aa3b4; --faint: #6c7586;
+      --speaker: #3987e5; --mic: #d95926; --camera: #199e70;
+      --alert: #ff6b6b; --alert-bg: rgba(255, 107, 107, .12);
+      --warn: #f5c45e; --warn-bg: rgba(245, 180, 40, .10); --warn-line: rgba(245, 180, 40, .35);
+      --ok: #3ccf7f; --cell: rgba(255, 255, 255, .05); --track: rgba(255, 255, 255, .03);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text); background: var(--bg);
+    background-image:
+      radial-gradient(900px 600px at 0% 0%, var(--glow-1), transparent 60%),
+      radial-gradient(800px 600px at 100% 10%, var(--glow-2), transparent 60%),
+      radial-gradient(900px 700px at 50% 110%, var(--glow-3), transparent 60%);
+    background-attachment: fixed;
+    font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .glass {
+    background: var(--glass); border: 1px solid var(--border); border-radius: 16px;
+    backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: var(--shadow);
+  }
+  .SPEAKER { --c: var(--speaker); } .MIC { --c: var(--mic); } .CAMERA { --c: var(--camera); }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+    padding: 12px 24px; background: var(--glass); border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--speaker), var(--mic)); color: #fff;
+  }
+  .brand h1 { margin: 0; font: 600 17px/1 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -.01em; }
+  .tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--cell); }
+  .tabs button {
+    font: inherit; font-size: 13px; padding: 5px 14px; border-radius: 8px; cursor: pointer;
+    border: 0; background: transparent; color: var(--muted); transition: background .15s, color .15s;
+  }
+  .tabs button.on { background: var(--glass-strong); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .head-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted);
+    padding: 5px 12px; border-radius: 99px; background: var(--cell); white-space: nowrap;
+  }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
+  .pill.off .dot { background: var(--alert); box-shadow: none; }
+  .icon-btn {
+    font: inherit; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    padding: 5px 12px; border-radius: 99px; border: 1px solid var(--border); background: transparent; color: var(--muted);
+  }
+  .icon-btn.on { color: var(--text); border-color: var(--speaker); background: color-mix(in srgb, var(--speaker) 12%, transparent); }
+
+  main { max-width: 1320px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 18px; }
+  .view { display: grid; gap: 18px; }
+  .grid2 { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+  .grid3 { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
+  section { padding: 18px; min-width: 0; }
+  h2 {
+    margin: 0 0 14px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  h2 .sw { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .count { font-size: 12px; padding: 1px 9px; border-radius: 99px; background: var(--cell); color: var(--text); letter-spacing: 0; }
+  .note { font-size: 12px; color: var(--faint); margin: -6px 0 12px; }
+
+  /* Banners */
+  .banner {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px;
+    border: 1px solid; animation: in .3s ease-out;
+  }
+  .banner b { font-weight: 600; }
+  .banner .sub { color: var(--muted); font-size: 13px; }
+  .onair, .danger { background: var(--alert-bg); border-color: color-mix(in srgb, var(--alert) 35%, transparent); }
+  .onair .rec {
+    flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--alert);
+    animation: pulse 1.6s ease-out infinite;
+  }
+  .onair .label { color: var(--alert); font-weight: 700; letter-spacing: .08em; font-size: 12px; }
+  .danger svg { flex: none; color: var(--alert); }
+  .danger .t { color: var(--alert); font-weight: 600; }
+  .danger ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+  .callmode { background: var(--warn-bg); border-color: var(--warn-line); }
+  .callmode svg { flex: none; color: var(--warn); }
+  .callmode .t { color: var(--warn); font-weight: 600; }
+
+  /* Live cards */
+  .cards { display: grid; gap: 10px; }
+  .card {
+    display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center;
+    padding: 12px; border-radius: 12px; background: var(--cell); border: 1px solid var(--line);
+    animation: in .35s ease-out; transition: opacity .3s, transform .3s;
+  }
+  .card.flag-danger { border-color: color-mix(in srgb, var(--alert) 55%, transparent); background: var(--alert-bg); }
+  .card.flag-warn { border-color: var(--warn-line); }
+  .card.leave { opacity: 0; transform: scale(.97); }
+  .card .icon { grid-row: span 2; }
+  .card .name { font-weight: 600; overflow-wrap: anywhere; }
+  .card .meta { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .card .elapsed { grid-row: span 2; text-align: right; font: 600 18px/1.1 "Segoe UI Variable Display", "Segoe UI", system-ui; font-variant-numeric: tabular-nums; }
+  .card .elapsed small { display: block; font: 400 11px/1.4 inherit; color: var(--faint); }
+  .card canvas { grid-column: 1 / -1; width: 100%; height: 46px; margin-top: 8px; display: block; }
+  .card .trust { grid-column: 1 / -1; margin-top: 8px; display: grid; gap: 4px; font-size: 12px; }
+  .trust-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+  .trust-row code { font: 11px/1.4 "Cascadia Mono", Consolas, monospace; color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
+  .badge { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 5px; white-space: nowrap; }
+  .badge.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+  .badge.warn { color: var(--warn); background: var(--warn-bg); }
+  .badge.danger { color: #fff; background: var(--alert); }
+  .badge.pending, .badge.unknown { color: var(--muted); background: var(--cell); }
+  .issues { margin: 0; padding-left: 16px; color: var(--text); }
+  .empty { color: var(--muted); padding: 18px 4px; text-align: center; }
+  .empty svg { display: block; margin: 0 auto 6px; color: var(--faint); }
+
+  /* App icons (real icon when available, letter otherwise) */
+  .icon {
+    position: relative; width: 36px; height: 36px; border-radius: 10px; flex: none; overflow: hidden;
+    display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 15px;
+    background: hsl(var(--h, 210) 55% 48%);
+  }
+  .icon.has-img { background: var(--glass-strong); }
+  .icon img { position: absolute; inset: 15%; width: 70%; height: 70%; object-fit: contain; }
+  .icon.sm { width: 20px; height: 20px; border-radius: 6px; font-size: 10px; }
+  .icon.sm img { inset: 5%; width: 90%; height: 90%; }
+  .proc-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .proc-cell > span:not(.icon):not(.tag):not(.src) { overflow-wrap: anywhere; min-width: 0; }
+  .hbar .proc-cell .tag { margin-left: 4px; }
+
+  /* Tables */
+  .scroll { max-height: 440px; overflow: auto; margin: 0 -6px; padding: 0 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px; border-top: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--faint); font-weight: 600; font-size: 12px; border-top: 0; position: sticky; top: 0; background: var(--glass-strong); z-index: 1; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 5px; white-space: nowrap; color: var(--text); background: var(--cell); }
+  .tag::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 5px; background: var(--c); vertical-align: 0; }
+  .src { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 4px; white-space: nowrap; color: var(--muted); border: 1px solid var(--border); }
+  .short { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; color: var(--warn); background: var(--warn-bg); margin-left: 4px; }
+  .ev { font-weight: 600; font-size: 12px; white-space: nowrap; }
+  .ev.START { color: var(--ok); } .ev.STOP { color: var(--faint); }
+  .seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--cell); text-transform: none; letter-spacing: 0; }
+  h2 .seg { margin-left: auto; }
+  .seg button { font: inherit; font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 6px; cursor: pointer; border: 0; background: transparent; color: var(--muted); }
+  .seg button.on { background: var(--glass-strong); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+
+  /* History */
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; }
+  .controls select, .controls input, .controls .btn {
+    font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--glass-strong); color: var(--text);
+  }
+  .controls input { flex: 1; min-width: 160px; }
+  .controls .btn { cursor: pointer; }
+  .file { font-size: 12px; color: var(--faint); overflow-wrap: anywhere; width: 100%; }
+  .tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  .tile { padding: 14px 16px; }
+  .tile .k { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .tile .k i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+  .tile .v { font: 600 26px/1.2 "Segoe UI Variable Display", "Segoe UI", system-ui; margin-top: 4px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+
+  .tl { display: grid; grid-template-columns: minmax(140px, 260px) minmax(0, 1fr); column-gap: 12px; }
+  .tl-scroll { max-height: 560px; overflow: auto; }
+  .tl-label { display: flex; align-items: center; gap: 6px; min-width: 0; height: 32px; font-size: 13px; }
+  .tl-label .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .tl-track { position: relative; height: 32px; border-top: 1px solid var(--line); }
+  .tl-track.first { border-top: 0; }
+  .tl-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+  .bar {
+    position: absolute; top: 8px; height: 16px; min-width: 3px; border-radius: 4px; background: var(--c);
+    box-shadow: 0 0 0 1px var(--glass-strong);
+  }
+  .bar.win { background: color-mix(in srgb, var(--c) 30%, transparent); border: 1.5px solid var(--c); }
+  .bar.open { background: repeating-linear-gradient(135deg, var(--c) 0 3px, transparent 3px 6px); border: 0; opacity: .8; }
+  .bar.live { animation: glow 1.6s ease-in-out infinite; }
+  .bar:hover { filter: brightness(1.15); }
+  .tl-axis { position: relative; height: 22px; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .tl-axis span { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; }
+
+  .hbars { display: grid; gap: 8px; }
+  .hbar { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
+  .hbar .track { height: 14px; border-radius: 4px; background: var(--track); }
+  .hbar .fill { height: 100%; border-radius: 0 4px 4px 0; background: var(--c); min-width: 3px; }
+  .hbar .val { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; font-size: 12px; }
+  .hbar .val b { color: var(--text); font-weight: 600; }
+
+  .heat { display: grid; grid-template-columns: 64px repeat(24, minmax(0, 1fr)); gap: 3px; font-size: 11px; color: var(--faint); }
+  .heat .rl { display: flex; align-items: center; font-size: 12px; color: var(--muted); }
+  .heat .cell { aspect-ratio: 1; border-radius: 4px; background: var(--cell); min-height: 12px; }
+  .heat .cell:hover { outline: 2px solid var(--text); outline-offset: -1px; }
+  .heat .hl { text-align: center; }
+  .heat-key { display: flex; align-items: center; gap: 4px; justify-content: flex-end; margin-top: 10px; font-size: 11px; color: var(--faint); }
+  .heat-key i { width: 12px; height: 12px; border-radius: 3px; }
+
+  #tip {
+    position: fixed; z-index: 50; pointer-events: none; padding: 8px 10px; border-radius: 8px; font-size: 12px;
+    background: var(--glass-strong); border: 1px solid var(--border); box-shadow: var(--shadow);
+    white-space: pre; opacity: 0; transition: opacity .1s; max-width: 360px;
+  }
+  #tip b { font-weight: 600; }
+
+  [hidden] { display: none !important; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--alert) 60%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
+  @keyframes glow { 50% { opacity: .65; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+  @media (max-width: 640px) {
+    header { padding: 10px 16px; } .hide-sm { display: none; }
+    .tl { grid-template-columns: 120px minmax(0, 1fr); }
+    .hbar { grid-template-columns: 110px minmax(0, 1fr) auto; }
+    .heat { grid-template-columns: 50px repeat(24, minmax(0, 1fr)); gap: 2px; }
+    .heat .hl:nth-child(odd) { visibility: hidden; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>
+    </div>
+    <h1>SoundTracker</h1>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-view="live" class="on">Live</button><button data-view="history">History</button>
+  </nav>
+  <div class="head-right">
+    <button class="icon-btn" id="notify" title="Desktop notifications for mic/camera use, headset call mode and suspicious apps">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <span id="notify-label">Alerts off</span>
+    </button>
+    <span class="pill" id="pill"><span class="dot"></span><span id="status">connecting…</span></span>
+  </div>
+</header>
+
+<main>
+  <div class="banner danger" id="danger" hidden>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></svg>
+    <div><div class="t">Suspicious app using your devices</div><ul id="danger-list"></ul></div>
+  </div>
+  <div class="banner onair" id="onair" hidden>
+    <span class="rec"></span>
+    <div><span class="label">ON AIR</span> &nbsp;<b id="onair-apps"></b> <span class="sub" id="onair-sub"></span></div>
+  </div>
+  <div class="banner callmode" id="callmode" hidden>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>
+    <div><div class="t" id="callmode-title"></div><div class="sub" id="callmode-sub"></div></div>
+  </div>
+
+  <!-- LIVE -->
+  <div class="view" id="view-live">
+    <div class="grid3">
+      <section class="glass SPEAKER">
+        <h2><span class="sw"></span>Speakers <span class="count" id="SPEAKER-count">0</span></h2>
+        <div class="cards" id="SPEAKER-list"></div>
+      </section>
+      <section class="glass MIC">
+        <h2><span class="sw"></span>Microphone <span class="count" id="MIC-count">0</span></h2>
+        <div class="cards" id="MIC-list"></div>
+      </section>
+      <section class="glass CAMERA">
+        <h2><span class="sw"></span>Camera <span class="count" id="CAMERA-count">0</span></h2>
+        <div class="cards" id="CAMERA-list"></div>
+      </section>
+    </div>
+    <div class="grid2">
+      <section class="glass">
+        <h2>Recent events
+          <span class="seg" id="live-filter"><button data-f="ALL" class="on">All</button><button data-f="SPEAKER">Speaker</button><button data-f="MIC">Mic</button><button data-f="CAMERA">Camera</button></span>
+        </h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Time</th><th>Event</th><th>Type</th><th>Process</th><th class="num">Duration</th></tr></thead>
+            <tbody id="events"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="glass">
+        <h2>Usage since start <span class="count" id="uptime"></span></h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Type</th><th>Process</th><th class="num">Total</th></tr></thead>
+            <tbody id="totals"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="view" id="view-history" hidden>
+    <div class="glass controls">
+      <select id="h-date"><option value="">All dates</option></select>
+      <span class="seg" id="h-filter"><button data-f="ALL" class="on">All</button><button data-f="SPEAKER">Speaker</button><button data-f="MIC">Mic</button><button data-f="CAMERA">Camera</button></span>
+      <span class="seg" id="h-source"><button data-f="ALL" class="on">All sources</button><button data-f="soundtracker">SoundTracker</button><button data-f="windows">Windows</button></span>
+      <input id="h-search" type="search" placeholder="Filter by process…">
+      <button class="btn" id="h-reload">Reload</button>
+      <span class="file" id="h-file"></span>
+    </div>
+    <div class="tiles">
+      <div class="glass tile SPEAKER"><div class="k"><i></i>Speaker time</div><div class="v" id="t-SPEAKER">–</div></div>
+      <div class="glass tile MIC"><div class="k"><i></i>Mic time</div><div class="v" id="t-MIC">–</div></div>
+      <div class="glass tile CAMERA"><div class="k"><i></i>Camera time</div><div class="v" id="t-CAMERA">–</div></div>
+      <div class="glass tile"><div class="k">Apps</div><div class="v" id="t-apps">–</div></div>
+      <div class="glass tile"><div class="k">Events</div><div class="v" id="t-events">–</div></div>
+    </div>
+    <section class="glass">
+      <h2>Timeline
+        <span class="legend">
+          <span class="SPEAKER"><i></i>Speaker</span><span class="MIC"><i></i>Mic</span><span class="CAMERA"><i></i>Camera</span>
+          <span><i style="background: transparent; border: 1.5px solid var(--faint)"></i>From Windows records</span>
+          <span><i style="background: repeating-linear-gradient(135deg, var(--faint) 0 2px, transparent 2px 4px)"></i>End not recorded</span>
+        </span>
+      </h2>
+      <div class="tl-scroll" id="timeline"></div>
+    </section>
+    <div class="grid2">
+      <section class="glass">
+        <h2>Top apps <span class="legend"><span class="SPEAKER"><i></i>Speaker</span><span class="MIC"><i></i>Mic</span><span class="CAMERA"><i></i>Camera</span></span></h2>
+        <div class="hbars" id="topapps"></div>
+      </section>
+      <section class="glass">
+        <h2>Busiest hours</h2>
+        <div id="heatmap"></div>
+      </section>
+    </div>
+    <section class="glass">
+      <h2>Events <span class="count" id="h-count"></span></h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Timestamp</th><th>Event</th><th>Type</th><th>Process</th><th class="hide-sm">Device / source</th><th class="num">Duration</th></tr></thead>
+          <tbody id="h-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+<div id="tip"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const clock = t => new Date(t * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"});
+const pretty = n => n.replace(/\.exe$/i, "");
+const KINDS = ["SPEAKER", "MIC", "CAMERA"];
+const KIND = {
+  SPEAKER: {label: "Speaker", short: "Spk", plural: "the speakers"},
+  MIC: {label: "Mic", short: "Mic", plural: "the microphone"},
+  CAMERA: {label: "Camera", short: "Cam", plural: "the camera"},
+};
+const tag = (k, short) => `<span class="tag ${k}">${short ? KIND[k].short : KIND[k].label}</span>`;
+const isShort = device => /short use/.test(device || "");
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+function dur(s) {
+  s = Math.max(0, Math.round(s));
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m ${sec}s` : `${sec}s`;
+}
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+// ---------- App icons: real exe icon when the server can extract one, colored letter otherwise ----------
+const iconState = new Map(); // name -> "ok" | "fail" | "pending"
+function hue(name) { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+function iconHTML(name, small) {
+  const ok = iconState.get(name) === "ok";
+  if (!iconState.has(name)) probeIcon(name);
+  const src = `/api/icon?name=${encodeURIComponent(name)}`;
+  return `<span class="icon${small ? " sm" : ""}${ok ? " has-img" : ""}" data-icon="${esc(name)}" style="--h:${hue(name)}">` +
+    (ok ? `<img src="${src}" alt="">` : esc(pretty(name).replace(/^\d+\w*\./, "")[0] || "?").toUpperCase()) + `</span>`;
+}
+function probeIcon(name) {
+  iconState.set(name, "pending");
+  const img = new Image();
+  img.onload = () => {
+    iconState.set(name, "ok");
+    for (const el of document.querySelectorAll(".icon[data-icon]")) {
+      if (el.dataset.icon !== name) continue;
+      el.classList.add("has-img");
+      el.innerHTML = `<img src="${img.src}" alt="">`;
+    }
+  };
+  img.onerror = () => iconState.set(name, "fail");
+  img.src = `/api/icon?name=${encodeURIComponent(name)}`;
+}
+
+// ---------- Tooltip (any element with data-tip) ----------
+const tip = $("tip");
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest("[data-tip]");
+  if (!t) { tip.style.opacity = 0; return; }
+  tip.innerHTML = t.dataset.tip;
+  const r = tip.getBoundingClientRect();
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - r.width - 8) + "px";
+  tip.style.top = Math.min(e.clientY + 14, innerHeight - r.height - 8) + "px";
+  tip.style.opacity = 1;
+});
+
+// ---------- Tabs & segmented controls ----------
+function showView(view) {
+  $("view-live").hidden = view !== "live";
+  $("view-history").hidden = view !== "history";
+  for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.view === view);
+  if (view === "history") loadHistory();
+}
+$("tabs").addEventListener("click", e => {
+  const v = e.target.dataset.view;
+  if (!v) return;
+  history.replaceState(null, "", v === "live" ? location.pathname : "#" + v);
+  showView(v);
+});
+function segmented(id, onChange) {
+  $(id).addEventListener("click", e => {
+    if (!e.target.dataset.f) return;
+    for (const b of $(id).children) b.classList.toggle("on", b === e.target);
+    onChange(e.target.dataset.f);
+  });
+}
+
+// ---------- Desktop notifications ----------
+let notifyOn = store.get("notify") === "1" && "Notification" in window && Notification.permission === "granted";
+function paintNotify() {
+  $("notify").classList.toggle("on", notifyOn);
+  $("notify-label").textContent = notifyOn ? "Alerts on" : "Alerts off";
+}
+$("notify").addEventListener("click", async () => {
+  if (!("Notification" in window)) return alert("This browser does not support notifications.");
+  if (!notifyOn && Notification.permission !== "granted") {
+    if (await Notification.requestPermission() !== "granted") return alert("Notifications are blocked for this page in your browser settings.");
+  }
+  notifyOn = !notifyOn;
+  store.set("notify", notifyOn ? "1" : "0");
+  paintNotify();
+});
+function notify(title, body, tag) {
+  if (notifyOn) try { new Notification(title, {body, tag}); } catch {}
+}
+paintNotify();
+
+// ---------- Trust: where the exe lives and who signed it ----------
+const LEVEL_RANK = {danger: 3, warn: 2, pending: 1, unknown: 1, ok: 0};
+function worstLevel(checks) {
+  return checks.reduce((w, c) => LEVEL_RANK[c.level] > LEVEL_RANK[w] ? c.level : w, checks.length ? "ok" : "unknown");
+}
+function trustBadge(c) {
+  if (c.level === "pending") return `<span class="badge pending">Checking…</span>`;
+  if (c.level === "ok") return `<span class="badge ok">✓ ${esc(c.signer || c.status || "Verified")}</span>`;
+  const label = c.level === "danger" ? "⛔ Suspicious" : "⚠ " + (c.status === "NotSigned" ? "Unsigned" : "Check");
+  return `<span class="badge ${c.level}">${label}</span>`;
+}
+function trustHTML(a) {
+  if (!a.checks.length) {
+    return `<div class="trust-row"><span class="badge unknown">Location unknown</span><span class="meta">Store app or protected process</span></div>`;
+  }
+  return a.checks.map(c => `<div class="trust-row">${trustBadge(c)}<code>${esc(c.path)}</code></div>` +
+    (c.issues.length ? `<ul class="issues">${c.issues.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : "")).join("");
+}
+
+// ---------- Live view ----------
+const WAVE_N = 60;
+const waves = new Map();      // key -> recent peak samples
+const cards = new Map();      // key -> card element
+let liveFilter = "ALL", lastState = null, prevUse = null, prevCall = null, prevDanger = null, eventsSig = "", totalsSig = "";
+segmented("live-filter", f => { liveFilter = f; eventsSig = ""; if (lastState) renderTables(lastState); });
+
+function drawWave(canvas, samples, color, hasLevel) {
+  const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w) return;
+  if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (!hasLevel) {
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = color; ctx.globalAlpha = .5; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    return;
+  }
+  const step = w / (WAVE_N - 1), pad = WAVE_N - samples.length;
+  const pts = samples.map((v, i) => [(pad + i) * step, h - 2 - Math.sqrt(v) * (h - 6)]);
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.strokeStyle = color; ctx.stroke();
+  ctx.lineTo(pts[pts.length - 1][0], h); ctx.lineTo(pts[0][0], h); ctx.closePath();
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, color + "55"); g.addColorStop(1, color + "00");
+  ctx.fillStyle = g; ctx.fill();
+}
+
+function renderCards(kind, items, now) {
+  const listEl = $(kind + "-list");
+  $(kind + "-count").textContent = items.length;
+  const color = cssVar("--" + kind.toLowerCase());
+  const seen = new Set();
+  for (const a of items) {
+    const key = kind + "|" + a.process;
+    seen.add(key);
+    let card = cards.get(key);
+    if (!card || card.classList.contains("leave")) {
+      card?.remove();
+      card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `${iconHTML(a.process)}<div class="name">${esc(pretty(a.process))}</div>
+        <div class="elapsed"><span></span><small>in use</small></div><div class="meta"></div>
+        ${kind === "CAMERA" ? "" : "<canvas></canvas>"}<div class="trust"></div>`;
+      listEl.appendChild(card);
+      cards.set(key, card);
+    }
+    const pids = a.pids.length ? `PID ${a.pids.join(", ")} · ` : "";
+    const level = kind === "CAMERA" ? "" : a.peak == null ? " · no level available" : ` · peak ${a.peak.toFixed(2)}`;
+    card.querySelector(".meta").textContent = pids + a.devices.join(", ") + level;
+    card.querySelector(".elapsed span").textContent = dur(now - a.since);
+    const lvl = worstLevel(a.checks);
+    card.classList.toggle("flag-danger", lvl === "danger");
+    card.classList.toggle("flag-warn", lvl === "warn");
+    const trust = trustHTML(a);
+    if (card._trust !== trust) { card._trust = trust; card.querySelector(".trust").innerHTML = trust; }
+    const canvas = card.querySelector("canvas");
+    if (canvas) {
+      const w = waves.get(key) || [];
+      w.push(a.peak ?? 0);
+      if (w.length > WAVE_N) w.shift();
+      waves.set(key, w);
+      drawWave(canvas, w, color, a.peak != null);
+    }
+  }
+  for (const [key, card] of cards) {
+    if (!key.startsWith(kind + "|") || seen.has(key) || card.classList.contains("leave")) continue;
+    card.classList.add("leave");
+    waves.delete(key);
+    setTimeout(() => { card.remove(); if (cards.get(key) === card) cards.delete(key); }, 300);
+  }
+  const empty = listEl.querySelector(".empty");
+  const icons = {
+    SPEAKER: '<path d="M11 5 6 9H2v6h4l5 4V5zM22 9l-6 6M16 9l6 6"/>',
+    MIC: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3M2 2l20 20"/>',
+    CAMERA: '<path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10M1 1l22 22"/>',
+  };
+  if (!items.length && !empty) {
+    listEl.insertAdjacentHTML("beforeend", `<div class="empty">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${icons[kind]}</svg>
+      Nothing is using ${KIND[kind].plural}</div>`);
+  } else if (items.length && empty) empty.remove();
+}
+
+function renderBanners(s) {
+  // Suspicious apps (impersonated names, bad signatures)
+  const flagged = [];
+  for (const a of s.active) for (const c of a.checks) if (c.level === "danger") flagged.push({a, c});
+  $("danger").hidden = !flagged.length;
+  $("danger-list").innerHTML = flagged.map(({a, c}) =>
+    `<li><b>${esc(pretty(a.process))}</b> (${KIND[a.kind].plural}) — ${esc(c.issues.join("; "))}<br><code>${esc(c.path)}</code></li>`).join("");
+
+  // ON AIR: mic and camera
+  const onair = s.active.filter(a => a.kind !== "SPEAKER");
+  $("onair").hidden = !onair.length;
+  if (onair.length) {
+    const parts = ["MIC", "CAMERA"].map(k => {
+      const apps = onair.filter(a => a.kind === k).map(a => pretty(a.process));
+      return apps.length ? `${KIND[k].label}: ${apps.join(", ")}` : null;
+    }).filter(Boolean);
+    $("onair-apps").textContent = parts.join("  ·  ");
+    $("onair-sub").textContent = "· " + dur(s.now - Math.min(...onair.map(m => m.since)));
+  }
+  document.title = (onair.length ? "● " : "") + "SoundTracker";
+
+  const cm = s.call_mode;
+  $("callmode").hidden = !cm.length;
+  if (cm.length) {
+    const m = cm[0];
+    $("callmode-title").textContent = `${m.headset} switched to Bluetooth call mode — audio quality reduced`;
+    $("callmode-sub").textContent = `${m.apps.map(pretty).join(", ")} opened the headset mic (${m.device}), so everything on this headset ` +
+      `now plays in low-quality mono. Choose a different mic in the app to keep stereo sound.`;
+  }
+
+  // Notifications on transitions (skip the very first poll so opening the page doesn't fire).
+  const useKeys = new Set(onair.map(a => a.kind + "|" + a.process));
+  if (prevUse) for (const a of onair) if (!prevUse.has(a.kind + "|" + a.process))
+    notify(`${KIND[a.kind].label} in use`, `${pretty(a.process)} started using ${KIND[a.kind].plural}`, a.kind + a.process);
+  const callKeys = new Set(cm.map(m => m.device));
+  if (prevCall) for (const m of cm) if (!prevCall.has(m.device)) notify(`${m.headset}: call mode`, "Headset audio switched to low-quality mono", "call-" + m.device);
+  const dangerKeys = new Set(flagged.map(f => f.c.path));
+  if (prevDanger) for (const f of flagged) if (!prevDanger.has(f.c.path)) notify("Suspicious app", `${pretty(f.a.process)}: ${f.c.issues[0]}`, "danger-" + f.c.path);
+  prevUse = useKeys; prevCall = callKeys; prevDanger = dangerKeys;
+}
+
+function renderTables(s) {
+  const ev = s.events.filter(e => liveFilter === "ALL" || e.kind === liveFilter).slice(0, 150);
+  const sig = liveFilter + ev.length + (ev[0] ? ev[0].time + ev[0].event : "");
+  if (sig !== eventsSig) {
+    eventsSig = sig;
+    $("events").innerHTML = ev.length ? ev.map(e => `<tr>
+      <td class="num">${clock(e.time)}</td><td class="ev ${e.event}">${e.event}${isShort(e.device) ? `<span class="short" data-tip="Started and ended between two checks;&#10;caught afterwards from the Windows privacy record">SHORT</span>` : ""}</td>
+      <td>${tag(e.kind)}</td>
+      <td><div class="proc-cell">${iconHTML(e.process, true)}<span>${esc(pretty(e.process))}</span></div></td>
+      <td class="num">${e.duration == null ? "" : dur(e.duration)}</td></tr>`).join("")
+      : `<tr><td colspan="5" class="empty">No events yet</td></tr>`;
+  }
+  $("uptime").textContent = dur(s.now - s.started_at);
+  const tsig = s.totals.map(t => t.kind + t.process + Math.round(t.seconds)).join();
+  if (tsig !== totalsSig) {
+    totalsSig = tsig;
+    $("totals").innerHTML = s.totals.length ? s.totals.map(t => `<tr>
+      <td>${tag(t.kind)}</td>
+      <td><div class="proc-cell">${iconHTML(t.process, true)}<span>${esc(pretty(t.process))}</span></div></td>
+      <td class="num">${dur(t.seconds)}</td></tr>`).join("")
+      : `<tr><td colspan="3" class="empty">No usage yet</td></tr>`;
+  }
+}
+
+async function refresh() {
+  try {
+    const s = await (await fetch("/api/state", {cache: "no-store"})).json();
+    const firstState = !lastState;
+    lastState = s;
+    if (firstState && hist) renderHistory();  // history may have rendered before we knew what's live
+    $("pill").classList.remove("off");
+    $("status").textContent = "Live · " + clock(s.now);
+    renderBanners(s);
+    if (!$("view-live").hidden) {
+      for (const kind of KINDS) {
+        renderCards(kind, s.active.filter(a => a.kind === kind).sort((a, b) => a.since - b.since), s.now);
+      }
+      renderTables(s);
+    }
+  } catch {
+    $("pill").classList.add("off");
+    $("status").textContent = "Disconnected — is webui.py running?";
+  }
+}
+
+// ---------- History view ----------
+let hist = null, hFilter = "ALL", hSource = "ALL", firstHistoryLoad = true;
+const MAX_ROWS = 1000;
+segmented("h-filter", f => { hFilter = f; renderHistory(); });
+segmented("h-source", f => { hSource = f; renderHistory(); });
+$("h-date").addEventListener("change", loadHistory);
+$("h-reload").addEventListener("click", loadHistory);
+$("h-search").addEventListener("input", renderHistory);
+addEventListener("resize", () => { if (!$("view-history").hidden) renderHistory(); });
+
+async function loadHistory() {
+  let date = $("h-date").value;
+  try {
+    hist = await (await fetch(`/api/history?date=${encodeURIComponent(date)}`, {cache: "no-store"})).json();
+    if (firstHistoryLoad && !date && hist.dates.length) {   // open on the most recent day
+      firstHistoryLoad = false;
+      date = hist.dates[0];
+      hist = await (await fetch(`/api/history?date=${date}`, {cache: "no-store"})).json();
+    }
+  } catch {
+    $("h-file").textContent = "Could not load history.";
+    return;
+  }
+  $("h-date").innerHTML = `<option value="">All dates</option>` +
+    hist.dates.map(d => `<option value="${d}"${d === date ? " selected" : ""}>${d}</option>`).join("");
+  renderHistory();
+}
+
+// Turn START/STOP rows into usage intervals. A START without a STOP is still running (if it's live now)
+// or was cut off when the server stopped ("open").
+function intervals(rows) {
+  const open = new Map(), out = [];
+  const liveKeys = new Set((lastState?.active || []).map(a => a.kind + "|" + a.process));
+  const now = (lastState?.now ?? Date.now() / 1000) * 1000;
+  for (const r of [...rows].reverse()) {
+    const key = r.source + "|" + r.device_type + "|" + r.process, t = r.t * 1000;
+    const base = {kind: r.device_type, process: r.process, device: r.device, source: r.source};
+    if (r.event === "START") {
+      if (open.has(key)) out.push({...open.get(key), end: open.get(key).start, open: true});
+      open.set(key, {...base, start: t, liveFlag: r.live});
+    } else if (r.event === "STOP") {
+      const d = (+r.duration_s || 0) * 1000;
+      out.push({...base, start: open.get(key)?.start ?? t - d, end: t});
+      open.delete(key);
+    }
+  }
+  for (const [key, iv] of open) {
+    const live = iv.source === "windows" ? iv.liveFlag : liveKeys.has(iv.kind + "|" + iv.process);
+    out.push(live ? {...iv, end: now, live: true} : {...iv, end: iv.start, open: true});
+  }
+  // Windows records often describe a session SoundTracker also saw; keep only the ones it didn't.
+  const own = out.filter(i => i.source !== "windows" && !i.open);
+  return out.filter(i => {
+    if (i.source !== "windows") return true;
+    const len = Math.max(1000, i.end - i.start);
+    return !own.some(o => o.kind === i.kind && Math.min(o.end, i.end) - Math.max(o.start, i.start) >= len * .5);
+  });
+}
+
+function niceTicks(lo, hi) {
+  const span = (hi - lo) / 60000;
+  const step = [1, 5, 10, 15, 30, 60, 120, 180, 360, 720, 1440, 2880, 10080, 43200, 129600, 525600].find(s => span / s <= 8) || 525600;
+  const d = new Date(lo); d.setSeconds(0, 0);
+  if (step >= 43200) { d.setDate(1); d.setHours(0, 0, 0, 0); d.setMonth(d.getMonth() + 1); }
+  else {
+    const mins = d.getHours() * 60 + d.getMinutes();
+    d.setHours(0, step >= 1440 ? 1440 : Math.ceil(mins / step) * step, 0, 0);
+  }
+  const ticks = [];
+  while (d.getTime() <= hi && ticks.length < 24) {
+    ticks.push(d.getTime());
+    if (step >= 43200) d.setMonth(d.getMonth() + Math.round(step / 43200)); else d.setMinutes(d.getMinutes() + step);
+  }
+  return {ticks, step};
+}
+const fmtTick = (t, step, multiDay) => new Date(t).toLocaleString([], step >= 43200 ? {month: "short", year: "numeric"}
+  : step >= 1440 ? {month: "short", day: "numeric"} : multiDay ? {month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"} : {hour: "2-digit", minute: "2-digit"});
+const fmtWhen = (t, multiDay) => new Date(t).toLocaleString([], multiDay
+  ? {month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit"} : {hour: "2-digit", minute: "2-digit", second: "2-digit"});
+
+function renderTimeline(ivs) {
+  const el = $("timeline");
+  if (!ivs.length) { el.innerHTML = `<div class="empty">No usage in this range</div>`; return; }
+  let lo = Math.min(...ivs.map(i => i.start)), hi = Math.max(...ivs.map(i => i.end));
+  if (hi - lo < 10 * 60000) { const mid = (lo + hi) / 2; lo = mid - 5 * 60000; hi = mid + 5 * 60000; }
+  const pad = (hi - lo) * .02; lo -= pad; hi += pad;
+  const pct = t => ((t - lo) / (hi - lo) * 100).toFixed(3) + "%";
+  const multiDay = new Date(lo).toDateString() !== new Date(hi).toDateString();
+  const {ticks, step} = niceTicks(lo, hi);
+  const grid = ticks.map(t => `<div class="tl-grid" style="left:${pct(t)}"></div>`).join("");
+
+  const rows = new Map();
+  for (const iv of ivs) {
+    const key = iv.source + "|" + iv.kind + "|" + iv.process;
+    if (!rows.has(key)) rows.set(key, {kind: iv.kind, process: iv.process, source: iv.source, first: iv.start, items: []});
+    const row = rows.get(key);
+    row.items.push(iv); row.first = Math.min(row.first, iv.start);
+  }
+  const sorted = [...rows.values()].sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.first - b.first);
+  let html = "";
+  sorted.forEach((row, i) => {
+    html += `<div class="tl-label">${iconHTML(row.process, true)}<span class="nm" title="${esc(row.process)}">${esc(pretty(row.process))}</span>${tag(row.kind, true)}${row.source === "windows" ? `<span class="src">Win</span>` : ""}</div>`;
+    html += `<div class="tl-track${i ? "" : " first"}">${grid}` + row.items.map(iv => {
+      const cls = (iv.open ? " open" : iv.live ? " live" : "") + (iv.source === "windows" ? " win" : "");
+      const span = iv.open ? `${fmtWhen(iv.start, multiDay)} – ?  (end not recorded)`
+        : `${fmtWhen(iv.start, multiDay)} – ${iv.live ? "now" : fmtWhen(iv.end, multiDay)}  ·  ${dur((iv.end - iv.start) / 1000)}`;
+      const tipText = `<b>${esc(pretty(iv.process))}</b> · ${KIND[iv.kind].label}\n${span}\n${esc(iv.device)}`;
+      const width = iv.open ? "6px" : `max(3px, ${((iv.end - iv.start) / (hi - lo) * 100).toFixed(3)}%)`;
+      return `<div class="bar ${iv.kind}${cls}" style="left:${pct(iv.start)}; width:${width}" data-tip="${esc(tipText)}"></div>`;
+    }).join("") + `</div>`;
+  });
+  html += `<div></div><div class="tl-axis">${ticks.map(t => `<span style="left:${pct(t)}">${fmtTick(t, step, multiDay)}</span>`).join("")}</div>`;
+  el.innerHTML = `<div class="tl">${html}</div>`;
+}
+
+function renderTopApps(ivs) {
+  const totals = new Map();
+  for (const iv of ivs) {
+    if (iv.open) continue;
+    const key = iv.kind + "|" + iv.process;
+    const t = totals.get(key) || {kind: iv.kind, process: iv.process, secs: 0, uses: 0};
+    t.secs += (iv.end - iv.start) / 1000; t.uses++;
+    totals.set(key, t);
+  }
+  const list = [...totals.values()].sort((a, b) => b.secs - a.secs).slice(0, 12);
+  const max = Math.max(1, ...list.map(t => t.secs));
+  $("topapps").innerHTML = list.length ? list.map(t => `
+    <div class="hbar" data-tip="${esc(`<b>${esc(pretty(t.process))}</b> · ${KIND[t.kind].label}\n${dur(t.secs)} over ${t.uses} use${t.uses > 1 ? "s" : ""}`)}">
+      <div class="proc-cell">${iconHTML(t.process, true)}<span>${esc(pretty(t.process))}</span>${tag(t.kind, true)}</div>
+      <div class="track"><div class="fill ${t.kind}" style="width:${(t.secs / max * 100).toFixed(2)}%"></div></div>
+      <div class="val"><b>${dur(t.secs)}</b> · ${t.uses}×</div>
+    </div>`).join("") : `<div class="empty">No completed sessions</div>`;
+}
+
+function renderHeatmap(ivs) {
+  const secs = Object.fromEntries(KINDS.map(k => [k, new Array(24).fill(0)]));
+  for (const iv of ivs) {
+    if (iv.open) continue;
+    let t = iv.start;
+    while (t < iv.end) {   // split each interval at local hour boundaries
+      const d = new Date(t), next = new Date(d); next.setMinutes(60, 0, 0);
+      const stop = Math.min(next.getTime(), iv.end);
+      secs[iv.kind][d.getHours()] += (stop - t) / 1000;
+      t = stop;
+    }
+  }
+  const kinds = hFilter === "ALL" ? KINDS : [hFilter];
+  let html = `<div class="heat"><div></div>${[...Array(24).keys()].map(h => `<div class="hl">${h}</div>`).join("")}`;
+  for (const k of kinds) {
+    const max = Math.max(1, ...secs[k]);   // each row scaled to its own busiest hour
+    const color = `var(--${k.toLowerCase()})`;
+    html += `<div class="rl">${KIND[k].label}</div>` + secs[k].map((v, h) => {
+      const mix = v ? Math.round(18 + 82 * Math.sqrt(v / max)) : 0;
+      const bg = v ? `background: color-mix(in srgb, ${color} ${mix}%, var(--cell))` : "";
+      const label = `${String(h).padStart(2, "0")}:00–${String(h + 1).padStart(2, "0")}:00`;
+      return `<div class="cell" style="${bg}" data-tip="${esc(`<b>${label}</b> · ${KIND[k].label}\n${v ? dur(v) + " of use" : "No use"}`)}"></div>`;
+    }).join("");
+  }
+  html += `</div><div class="heat-key">Less ${[0, 30, 55, 80, 100].map(p => `<i style="background: color-mix(in srgb, var(--faint) ${p}%, var(--cell))"></i>`).join("")} More</div>`;
+  $("heatmap").innerHTML = html;
+}
+
+function renderHistory() {
+  if (!hist) return;
+  const windowsCount = hist.rows.filter(r => r.source === "windows").length;
+  $("h-file").textContent = (hist.file ? `SoundTracker log: ${hist.file}` : "No SoundTracker log — start the server with --log usage.csv to record one") +
+    ` · ${windowsCount} rows from Windows records (mic & camera privacy record, audio playback log)`;
+  const q = $("h-search").value.trim().toLowerCase();
+  const rows = hist.rows.filter(r => (hFilter === "ALL" || r.device_type === hFilter) &&
+    (hSource === "ALL" || r.source === hSource) && (!q || r.process.toLowerCase().includes(q)));
+  const ivs = intervals(rows);
+
+  for (const k of KINDS) {
+    $("t-" + k).textContent = dur(ivs.filter(i => i.kind === k && !i.open).reduce((a, i) => a + (i.end - i.start) / 1000, 0));
+  }
+  $("t-apps").textContent = new Set(rows.map(r => r.process)).size;
+  $("t-events").textContent = rows.length;
+
+  renderTimeline(ivs);
+  renderTopApps(ivs);
+  renderHeatmap(ivs);
+
+  $("h-count").textContent = rows.length > MAX_ROWS ? `newest ${MAX_ROWS} of ${rows.length}` : rows.length;
+  $("h-rows").innerHTML = rows.length ? rows.slice(0, MAX_ROWS).map(r => `<tr>
+    <td class="num">${esc(r.timestamp)}</td>
+    <td class="ev ${esc(r.event)}">${esc(r.event)}${isShort(r.device) ? `<span class="short">SHORT</span>` : ""}</td>
+    <td>${tag(r.device_type)}</td>
+    <td><div class="proc-cell">${iconHTML(r.process, true)}<span>${esc(pretty(r.process))}</span></div></td>
+    <td class="hide-sm">${r.source === "windows" ? `<span class="src">Windows</span> ` : ""}${esc(r.device)}</td>
+    <td class="num">${r.duration_s === "" ? "" : dur(+r.duration_s)}</td>
+  </tr>`).join("") : `<tr><td colspan="6" class="empty">No events match</td></tr>`;
+}
+
+// ---------- Boot ----------
+showView(location.hash === "#history" ? "history" : "live");
+refresh();
+setInterval(refresh, 500);
+</script>
+</body>
+</html>
