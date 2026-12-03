@@ -63,6 +63,17 @@ Everything stays on your PC. The dashboard only listens on `127.0.0.1` unless yo
 
 ## Running from source
 
+You need **Git** and a **64-bit Python 3.9+**. If you don't have them, install both with:
+
+```powershell
+winget install --id Git.Git
+winget install --id Python.Python.3.12
+```
+
+Then open a **new** terminal so they're on your PATH. Check with `git --version` and `py -0p`
+(`py` is the Python launcher that the python.org installer adds; `py -0p` lists the Pythons you have).
+If `py` isn't found, use `python` instead of `py -3.12` below.
+
 ```powershell
 git clone https://github.com/coolsumesh/soundtracker
 cd soundtracker
@@ -71,7 +82,9 @@ py -3.12 -m venv .venv
 .venv\Scripts\python webui.py --open --log usage.csv
 ```
 
-Or double-click `SoundTracker.cmd` after setting up `.venv`.
+`.venv` is a private Python environment for SoundTracker, created and filled by the commands above.
+There's nothing in it to configure. You only need the setup steps once; after that, start SoundTracker with the
+last command or by double-clicking `SoundTracker.cmd`.
 
 `webui.py` options:
 
