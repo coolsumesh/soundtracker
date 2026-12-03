@@ -1,6 +1,6 @@
 # SoundTracker one-line installer for Windows.
 #
-#   irm https://raw.githubusercontent.com/OWNER/soundtracker/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/coolsumesh/soundtracker/main/install.ps1 | iex
 #
 # Installs to %LOCALAPPDATA%\SoundTracker, makes a private Python environment, adds Start Menu and
 # Desktop shortcuts, and opens the dashboard. Run it again to update. To uninstall:
@@ -11,7 +11,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest is very slow with the progress bar on
 
-$BaseUrl = if ($env:SOUNDTRACKER_URL) { $env:SOUNDTRACKER_URL } else { 'https://raw.githubusercontent.com/OWNER/soundtracker/main' }
+$BaseUrl = if ($env:SOUNDTRACKER_URL) { $env:SOUNDTRACKER_URL } else { 'https://raw.githubusercontent.com/coolsumesh/soundtracker/main' }
 $Dir     = Join-Path $env:LOCALAPPDATA 'SoundTracker'
 $Files   = 'soundtracker.py', 'webui.py', 'webui.html', 'requirements.txt', 'uninstall.ps1'
 
