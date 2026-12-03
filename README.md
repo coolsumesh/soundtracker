@@ -17,7 +17,7 @@ irm https://raw.githubusercontent.com/coolsumesh/soundtracker/main/install.ps1 |
 
 The installer:
 
-1. Finds a stable 64-bit Python 3.9+, or installs Python 3.12 for your user with `winget` if there isn't one.
+1. Finds a stable 64-bit Python 3.10+, or installs Python 3.12 for your user with `winget` if there isn't one.
 2. Downloads SoundTracker to `%LOCALAPPDATA%\SoundTracker` and sets up its own Python environment there.
 3. Adds **SoundTracker** shortcuts to the Start Menu and Desktop.
 4. Starts the dashboard and opens it in your browser.
@@ -67,7 +67,7 @@ Everything stays on your PC. The dashboard only listens on `127.0.0.1` unless yo
 
 ## Running from source
 
-You need **Git** and a **64-bit Python 3.9+**. If you don't have them, install both with:
+You need **Git** and a **64-bit Python 3.10+**. If you don't have them, install both with:
 
 ```powershell
 winget install --id Git.Git
@@ -111,4 +111,5 @@ python soundtracker.py --track --log usage.csv   # print/log start and stop even
 
 ## Requirements
 
-Windows 10 or 11 and Python 3.9+ (64-bit). Python packages: `pycaw`, `psutil`, `comtypes`.
+Windows 10 or 11, PowerShell (built into Windows), and 64-bit Python 3.10+ (the installer gets Python for you).
+Python packages, installed automatically: `pycaw`, `psutil`, `comtypes`.

@@ -20,8 +20,8 @@ function Step($msg) { Write-Host "==> $msg" -ForegroundColor Cyan }
 function Find-Python {
     # Needs a stable 64-bit Python: the dependencies ship no prebuilt wheels for 32-bit or preview builds.
     # Skips the Microsoft Store "python.exe" stub, which only opens the Store.
-    $check = 'import sys; print(sys.version_info >= (3, 9) and sys.version_info.releaselevel == ''final'' and sys.maxsize > 2**32)'
-    $candidates = @('3.14', '3.13', '3.12', '3.11', '3.10', '3.9' | ForEach-Object { , @('py', "-$_") }) + , @('python')
+    $check = 'import sys; print(sys.version_info >= (3, 10) and sys.version_info.releaselevel == ''final'' and sys.maxsize > 2**32)'
+    $candidates = @('3.14', '3.13', '3.12', '3.11', '3.10' | ForEach-Object { , @('py', "-$_") }) + , @('python')
     foreach ($cmd in $candidates) {
         if (-not (Get-Command $cmd[0] -ErrorAction SilentlyContinue)) { continue }
         try {
@@ -32,11 +32,11 @@ function Find-Python {
     return $null
 }
 
-Step 'Looking for Python 3.9+'
+Step 'Looking for Python 3.10+'
 $py = Find-Python
 if (-not $py) {
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-        throw 'Python 3.9+ is required. Install it from https://www.python.org/downloads/ and run this again.'
+        throw 'Python 3.10+ is required. Install it from https://www.python.org/downloads/ and run this again.'
     }
     Step 'Installing Python with winget'
     winget install --id Python.Python.3.12 --scope user --silent --accept-package-agreements --accept-source-agreements | Out-Host
